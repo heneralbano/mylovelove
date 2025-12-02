@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Catch my heart</title>
+  <style>
+    :root{
+      --bg:#fff0f6;
+      --card:#ffffff;
+      --accent:#ec4899;
+      --muted:#6b7280;
+      --maxw:900px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(circle at 20% 10%, #fff5f9 0%, var(--bg) 35%, #fff 100%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      color:#111827;
+    }
+
+    .stage{
+      width:100%;
+      max-width:900px;
+      height:90vh;
+      background:linear-gradient(180deg,rgba(255,255,255,0.9), rgba(255,244,249,0.7));
+      border-radius:18px;
+      box-shadow:0 10px 40px rgba(15,23,42,0.08);
+      position:relative;
+      padding:22px;
+      overflow:hidden;
+    }
+
+    header{
+      display:block;
+      justify-content:space-between;
+      align-items:center;
+      gap:18px;
+      margin-bottom:28px;
+      padding-top: 16px;
+    }
+    h1{font-size:20px;margin: top 22px;;color:var(--accent)}
+    p.lead{margin:0;color:var(--muted);font-size:14px}
+
+    /* panda background (subtle) */
+    .panda-bg{
+      position:absolute;
+      right:-10%;
+      bottom:-5%;
+      width:45%;
+      height:auto;
+      opacity:0.12;
+      pointer-events:none;
+      background-image:url('https://media.giphy.com/media/2tMYOw5rjJz8a/giphy.gif');
+      background-size:contain;
+      background-position:center;
+      background-repeat:no-repeat;
+      transform:translateY(0);
+      animation:slowFloat 6s ease-in-out infinite;
+    }
+    @keyframes slowFloat{
+      0%{transform:translateY(0)}
+      50%{transform:translateY(-8px)}
+      100%{transform:translateY(0)}
+    }
+
+    /* hearts */
+    .heart{
+      position:absolute;
+      font-size:28px;
+      user-select:none;
+      cursor:pointer;
+      transform-origin:center;
+      animation:float 6s infinite ease-in-out;
+      filter:drop-shadow(0 6px 10px rgba(236,72,153,0.12));
+      transition:transform 150ms ease;
+    }
+    .heart:active{ transform:scale(0.88); }
+    @keyframes float{
+      0%{transform:translateY(0) rotate(-6deg)}
+      50%{transform:translateY(-32px) rotate(6deg)}
+      100%{transform:translateY(0) rotate(-6deg)}
+    }
+
+    .hud{
+      position:absolute;
+      left:18px;
+      top:18px;
+      background:rgba(255,255,255,0.85);
+      padding:8px 12px;
+      border-radius:999px;
+      box-shadow:0 6px 18px rgba(15,23,42,0.06);
+      font-weight:600;
+      color:var(--accent);
+      display:flex;
+      gap:8px;
+      align-items:center;
+      z-index:50;
+    }
+
+    .controls{
+      position:absolute;
+      right:18px;
+      top:18px;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      z-index:50;
+    }
+    button{
+      padding:8px 12px;
+      border-radius:10px;
+      border:0;
+      cursor:pointer;
+      font-weight:700;
+      background:var(--accent);
+      color:white;
+      box-shadow:0 6px 14px rgba(236,72,153,0.12);
+    }
+    button.secondary{
+      background:#f6f5f3;
+      color:#374151;
+      box-shadow:none;
+      font-weight:600;
+      border:1px solid rgba(0,0,0,0.04);
+    }
+
+    /* win modal */
+    .modal{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:linear-gradient(rgba(255,255,255,0.6), rgba(255,245,250,0.6));
+      z-index:200;
+      opacity:0;
+      pointer-events:none;
+      transition:opacity 260ms ease;
+    }
+    .modal.show{ opacity:1; pointer-events:auto; }
+
+    .modal-card{
+      background:var(--card);
+      padding:22px;
+      border-radius:14px;
+      text-align:center;
+      box-shadow:0 14px 40px rgba(15,23,42,0.12);
+      max-width:380px;
+    }
+    .modal-card h2{margin:0 0 8px 0;color:var(--accent);font-size:20px}
+    .modal-card p{margin:6px 0 12px 0;color:#374151;font-weight:600}
+    .modal-card img{width:120px;height:auto;border-radius:10px;display:block;margin:10px auto 0}
+
+    /* small hint */
+    .hint{position:absolute;left:18px;bottom:18px;color:var(--muted);font-size:13px}
+
+    /* responsive */
+    @media(max-width:560px){
+      .stage{height:86vh;padding:16px;border-radius:14px}
+      .heart{font-size:22px}
+      .modal-card img{width:90px}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Soft background music (muted by default on some browsers — user can unmute) -->
+  <audio id="bgm" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_7c4d13e2f7.mp3?filename=romantic-piano-ambient-11285.mp3" loop autoplay></audio>
+
+
+  <div class="stage" id="stage" aria-label="Love game stage">
+    <header>
+      <div>
+        <h1>Catch the hearts!</h1>
+        <p class="lead">Collect <span id="targetText">31</span> hearts to win.</p>
+      </div>
+
+      <div class="controls">
+        <button id="restartBtn" class="secondary" title="Restart">Restart</button>
+        <button id="muteBtn" title="Mute / Unmute">Mute</button>
+      </div>
+    </header>
+
+    <div class="panda-bg" aria-hidden="true"></div>
+
+    <div class="hud" aria-live="polite">Collected: <span id="count">0</span></div>
+
+    <div class="hint">Tip: Tap or click the floating hearts 💕</div>
+
+    <!-- modal that appears when player wins -->
+    <div class="modal" id="winModal" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="modal-card" role="document">
+        <h2>I love you my cutiepatootie baby 💖</h2>
+        <p>Made by rodj loveyoualways!! </p>
+        <!-- small bear hugging gif -->
+        <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExYmdtMjEzaGQ2ODZ2MGdxd3JrajJkbWVtcnl6dG16YWh2bWd2cGM2diZlcD12MV9naWZzX3NlYXJjaCZjdD1n/PgzPWoPZc7eD52L4OV/giphy.gif" alt="Bear hugging gif" />
+        <div style="margin-top:12px">
+          <button id="playAgain">Play again</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // Game settings
+    const TARGET = 31;                // hearts to collect
+    const HEARTS_ON_SCREEN = 6;      // how many hearts are spawned initially
+    const stage = document.getElementById('stage');
+    const countEl = document.getElementById('count');
+    const targetText = document.getElementById('targetText');
+    targetText.textContent = TARGET;
+    let collected = 0;
+    let hearts = [];
+
+    // audio controls
+    const bgm = document.getElementById('bgm');
+    const muteBtn = document.getElementById('muteBtn');
+    let muted = false;
+    muteBtn.addEventListener('click', () => {
+      muted = !muted;
+      bgm.muted = muted;
+      muteBtn.textContent = muted ? 'Unmute' : 'Mute';
+    });
+    // start muted label (some browsers block autoplay sound)
+    bgm.muted = false;
+    muteBtn.textContent = 'Mute';
+
+    // helper: random integer between min and max
+    function rand(min, max){
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // spawn a heart element at random position
+    function spawnHeart(){
+      const heart = document.createElement('div');
+      heart.className = 'heart';
+      heart.textContent = '❤';
+      // random size and animation speed
+      const size = rand(20, 36);
+      heart.style.fontSize = size + 'px';
+      heart.style.left = rand(6, 84) + '%';
+      heart.style.top = rand(12, 78) + '%';
+      heart.style.opacity = (rand(70, 100) / 100);
+      heart.style.animationDuration = (rand(5, 9)) + 's';
+
+      // click handler
+      heart.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        collectHeart(heart);
+      }, {passive:true});
+
+      stage.appendChild(heart);
+      hearts.push(heart);
+
+      // small gentle float movement to a new position occasionally
+      setInterval(() => {
+        if (!document.body.contains(heart)) return;
+        heart.style.left = rand(6, 84) + '%';
+        heart.style.top = rand(12, 78) + '%';
+      }, rand(3000, 6000));
+
+      // remove after 30 seconds if still present (to keep DOM small)
+      setTimeout(() => {
+        if (heart.parentElement) {
+          heart.remove();
+          hearts = hearts.filter(h => h !== heart);
+        }
+      }, 30000);
+    }
+
+    function collectHeart(el){
+      // play a tiny pop animation
+      el.style.transition = 'transform 220ms ease, opacity 220ms ease';
+      el.style.transform = 'scale(1.6) rotate(-10deg)';
+      el.style.opacity = '0';
+      setTimeout(() => { if(el.parentElement) el.remove(); }, 220);
+
+      collected += 1;
+      countEl.textContent = collected;
+
+      // spawn a replacement so hearts remain lively
+      spawnHeart();
+
+      if (collected >= TARGET) {
+        win();
+      }
+    }
+
+    // initialize game
+    function startGame(){
+      // clear existing hearts
+      hearts.forEach(h => h.remove());
+      hearts = [];
+      collected = 0;
+      countEl.textContent = collected;
+      // spawn initial hearts
+      for (let i=0;i<HEARTS_ON_SCREEN;i++){ spawnHeart(); }
+      // hide modal if visible
+      hideModal();
+    }
+
+    // win sequence
+    const modal = document.getElementById('winModal');
+    function win(){
+      // stop interaction briefly
+      modal.classList.add('show');
+      modal.setAttribute('aria-hidden','false');
+      // gentle confetti-like hearts (CSS trick)
+      burstHearts();
+      // pause background music then resume after a while (optional)
+      try{
+        bgm.pause();
+        setTimeout(()=> bgm.play().catch(()=>{}), 1600);
+      }catch(e){}
+    }
+    function hideModal(){
+      modal.classList.remove('show');
+      modal.setAttribute('aria-hidden','true');
+    }
+
+    // replay button
+    document.getElementById('playAgain').addEventListener('click', () => {
+      startGame();
+    });
+    document.getElementById('restartBtn').addEventListener('click', () => startGame());
+
+    // create small floating burst hearts when winning
+    function burstHearts(){
+      const count = 18;
+      for (let i=0;i<count;i++){
+        const b = document.createElement('div');
+        b.textContent = '💕';
+        b.style.position = 'absolute';
+        b.style.left = '50%';
+        b.style.top = '50%';
+        b.style.fontSize = (rand(12,28)) + 'px';
+        b.style.opacity = '0';
+        b.style.transform = `translate(-50%,-50%) scale(0.6)`;
+        b.style.pointerEvents = 'none';
+        stage.appendChild(b);
+
+        // animate outwards
+        const angle = Math.random() * Math.PI * 2;
+        const dist = rand(80, 220);
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist;
+
+        // small delay for a nicer spread
+        setTimeout(() => {
+          b.style.transition = 'transform 1200ms cubic-bezier(.2,.9,.3,1), opacity 1000ms linear';
+          b.style.opacity = '1';
+          b.style.transform = `translate(${dx}px, ${dy}px) scale(1) rotate(${rand(-40,40)}deg)`;
+        }, rand(10, 220));
+
+        // fade away and remove
+        setTimeout(() => {
+          b.style.transition += ', opacity 800ms linear';
+          b.style.opacity = '0';
+          setTimeout(()=> { if (b.parentElement) b.remove(); }, 900);
+        }, 1400 + rand(0,400));
+      }
+    }
+
+    // start on load
+    startGame();
+
+    // accessibility: allow keyboard Enter to "collect" hearts near center (small convenience)
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        // find a heart and collect the first one
+        if (hearts.length) collectHeart(hearts[0]);
+      }
+    });
+  </script>
+</body>
+</html>
